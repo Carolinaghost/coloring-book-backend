@@ -1551,7 +1551,8 @@ async function emailBookReady({ order, pdf, pageCount }) {
     accessToken: order.accessToken,
     siteUrl: SITE_URL,
     pageCount,
-    paid: Number(order.amountCents) > 0
+    paid: Number(order.amountCents) > 0,
+    printed: order.product === 'print'
   });
 
   // Attach the book unless it is big enough to bounce. Gmail refuses over 25MB

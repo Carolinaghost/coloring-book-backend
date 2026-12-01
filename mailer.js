@@ -210,7 +210,14 @@ async function sendMail({ to, subject, text, html, attachments, from, replyTo, h
 // paid: only a book someone paid for gets the review link. Trustpilot does not
 // allow review requests tied to a free product, so free-code books never see it.
 const TRUSTPILOT_REVIEW_URL = 'https://www.trustpilot.com/evaluate/crayonauts.com';
-function orderReadyEmail({ childName, orderId, accessToken, siteUrl, pageCount, paid }) {
+// A printed-copy order gets the PDF straight away and the book by mail later.
+// Without this line the ready email reads as if the PDF is all they bought -
+// order 582's customer wrote in asking where her book was.
+const PRINTED_COPY_DETAIL = 'It is being printed now and will be mailed to you. We will email you the tracking link as soon as it ships. '
+  + 'The PDF is your digital copy, so you can start coloring while you wait.';
+const PRINTED_COPY_LINE = 'Your printed book is on its way too. ' + PRINTED_COPY_DETAIL;
+
+function orderReadyEmail({ childName, orderId, accessToken, siteUrl, pageCount, paid, printed }) {
   // The token rides in the URL FRAGMENT, not the query string: fragments are
   // not sent to servers and don't end up in access logs or Referer headers.
   const link = siteUrl + '?order=' + orderId + '#t=' + encodeURIComponent(accessToken);
@@ -225,6 +232,7 @@ function orderReadyEmail({ childName, orderId, accessToken, siteUrl, pageCount, 
     'Keep this link - it is how you get back to your book. It works for 30 days,',
     'so download the PDF and save it somewhere safe.',
     '',
+    ...(printed ? [PRINTED_COPY_LINE, ''] : []),
     ...(paid ? ['Tell other parents what you think: ' + TRUSTPILOT_REVIEW_URL, ''] : []),
     '- Crayonauts'
   ].join('\n');
@@ -235,6 +243,8 @@ function orderReadyEmail({ childName, orderId, accessToken, siteUrl, pageCount, 
     '<p><a href="' + link + '" style="display:inline-block;background:#2F5FA8;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none;font-weight:bold;">Download your book</a></p>',
     '<p style="font-size:13px;color:#6B6357;">Keep this email - that link is how you get back to your book. '
     + 'It works for <strong>30 days</strong>, so download the PDF and save it somewhere safe.</p>',
+    printed ? '<p style="font-size:15px;background:#FFF6E0;border-radius:8px;padding:12px 14px;"><strong>Your printed book is on its way too.</strong> '
+      + escapeHtml(PRINTED_COPY_DETAIL) + '</p>' : '',
     paid ? '<p style="font-size:14px;">Tell other parents what you think &mdash; <a href="' + TRUSTPILOT_REVIEW_URL + '">review us on Trustpilot</a>.</p>' : '',
     '</div>'
   ].join('');
