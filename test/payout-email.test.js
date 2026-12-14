@@ -88,8 +88,8 @@ async function main() {
   // The old run-day. Nothing should still be listening for it.
   check('not on a Thursday either',
     await maybeSendPayoutReport(new Date('2026-08-20T12:00:00Z')), 'not now');
-  check('not at 9am on the Saturday',
-    await maybeSendPayoutReport(new Date('2026-08-22T13:00:00Z')), 'not now');
+  check('not at 7am on the Saturday',
+    await maybeSendPayoutReport(new Date('2026-08-22T11:00:00Z')), 'not now');
   check('nothing has been emailed yet', sent.length, 0);
 
   console.log('\nSaturday, 8am');
