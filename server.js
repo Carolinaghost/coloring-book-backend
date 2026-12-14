@@ -3520,7 +3520,9 @@ async function runPayoutReport(at = new Date()) {
 // land on the one minute it would have fired in and skip the week.
 async function maybeSendPayoutReport(at = new Date()) {
   const here = localNow(at, PAYOUT_REPORT_TZ);
-  if (here.dow !== PAYOUT_REPORT_DOW || here.hour !== PAYOUT_REPORT_HOUR) return 'not now';
+  // At or after the hour, not only in it: a restart near 8am moves the hourly
+  // timer past the hour, and the claim below already stops a second send.
+  if (here.dow !== PAYOUT_REPORT_DOW || here.hour < PAYOUT_REPORT_HOUR) return 'not now';
   if (!STRIPE_SECRET_KEY) { console.error('Payout report: no Stripe key.'); return 'no key'; }
 
   // Claimed before the work, not after. If Stripe is slow and the hourly timer
@@ -3579,7 +3581,10 @@ const DAILY_PAYOUT_HOUR = parseInt(process.env.DAILY_PAYOUT_HOUR, 10) || 10; // 
 async function maybeRunDailyPayout(at = new Date()) {
   if (!(DAILY_PAYOUT_PERCENT > 0)) return 'off';
   const here = localNow(at, PAYOUT_REPORT_TZ);
-  if (here.hour !== DAILY_PAYOUT_HOUR) return 'not now';
+  // At or after the hour, not only in it. A restart at 10:01 (11 Dec) moved the
+  // hourly timer to 11:01 and the day was never paid; the claim below already
+  // stops a second payout on the same day.
+  if (here.hour < DAILY_PAYOUT_HOUR) return 'not now';
   if (!STRIPE_SECRET_KEY) return 'no key';
   let claimed = false;
   try {
